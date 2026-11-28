@@ -36,6 +36,18 @@ class Trace(Base, TimestampMixin):
         index=True
     )
 
+    experiment_id: Mapped[int | None] = mapped_column(
+        ForeignKey("experiments.id", ondelete="CASCADE"),
+        nullable=True,
+        index=True,
+    )
+
+    dataset_record_id: Mapped[int | None] = mapped_column(
+        ForeignKey("dataset_records.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+    )
+
     input: Mapped[str] = mapped_column(
         Text,
         nullable=False
