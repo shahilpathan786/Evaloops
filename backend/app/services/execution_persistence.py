@@ -35,6 +35,7 @@ def persist_execution_result(
         experiment_id=experiment.id,
         dataset_id=experiment.dataset_id,
         model_config_id=experiment.model_config_id,
+        dataset_record_id=record.id,
         input=execution_result["input"],
         output=execution_result["output"],
         latency_ms=execution_result["latency_ms"],
