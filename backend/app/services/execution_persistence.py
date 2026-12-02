@@ -1,4 +1,5 @@
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.experiment import Experiment
@@ -31,6 +32,8 @@ def persist_execution_result(
     # 3. Create execution trace
     trace = Trace(
         project_id=experiment.project_id,
+        experiment_id=experiment.id,
+        dataset_id=experiment.dataset_id,
         model_config_id=experiment.model_config_id,
         input=execution_result["input"],
         output=execution_result["output"],
@@ -64,6 +67,7 @@ def persist_execution_result(
     }
 
 
+
 def persist_execution_error(
     db: Session,
     experiment: Experiment,
@@ -76,22 +80,40 @@ def persist_execution_error(
             "Dataset record does not belong to this experiment"
         )
 
-    # Create error trace
-    trace = Trace(
-        project_id=experiment.project_id,
-        model_config_id=experiment.model_config_id,
-        input=record.input,
-        output=None,
-        latency_ms=None,
-        prompt_tokens=0,
-        completion_tokens=0,
-        total_tokens=0,
-        status="error",
-        error_message=str(error),
-    )
-
     try:
-        db.add(trace)
+        # Find an existing error trace for this experiment and record
+        statement = select(Trace).where(
+            Trace.experiment_id == experiment.id,
+            Trace.dataset_record_id == record.id,
+            Trace.status == "error",
+        )
+
+        trace = db.scalar(statement)
+
+        if trace:
+            # Update the existing error trace
+            trace.error_message = str(error)
+
+        else:
+            # Create a new error trace only if one doesn't exist
+            trace = Trace(
+                project_id=experiment.project_id,
+                model_config_id=experiment.model_config_id,
+                experiment_id=experiment.id,
+                dataset_id=experiment.dataset_id,
+                dataset_record_id=record.id,
+                input=record.input,
+                output=None,
+                latency_ms=None,
+                prompt_tokens=0,
+                completion_tokens=0,
+                total_tokens=0,
+                status="error",
+                error_message=str(error),
+            )
+
+            db.add(trace)
+
         db.commit()
         db.refresh(trace)
 
