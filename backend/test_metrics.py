@@ -4,7 +4,10 @@ from app.evaluation.metrics import (
     validate_score,
     build_score_payload,
 )
-
+from app.evaluation.metrics import (
+    exact_match,
+    token_f1,
+)
 # Test normalization
 assert normalize_text("  HELLO   WORLD!  ") == "hello world!"
 
@@ -28,3 +31,37 @@ assert scores["accuracy"] == 0.85
 assert scores["relevance"] == 0.92
 
 print("ALL METRIC FOUNDATION TESTS PASSED!")
+
+# Test Exact Match
+assert exact_match("Paris", "Paris") == 1.0
+assert exact_match("Paris", "London") == 0.0
+
+assert exact_match(
+    "Machine Learning",
+    "machine learning"
+) == 1.0
+
+assert exact_match(
+    "Hello, World!",
+    "hello world"
+) == 1.0
+
+
+# Test Token F1
+assert token_f1("AI is useful", "AI is useful") == 1.0
+
+assert token_f1("AI is useful", "Hello world") == 0.0
+
+assert token_f1("", "") == 1.0
+
+assert token_f1("AI", "") == 0.0
+
+# Partial overlap
+score = token_f1(
+    "Machine learning is a subset of AI",
+    "Machine learning is part of AI"
+)
+
+assert 0 < score < 1
+
+print("EXACT MATCH AND TOKEN F1 TESTS PASSED!")

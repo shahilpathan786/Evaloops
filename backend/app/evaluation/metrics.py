@@ -2,6 +2,7 @@
 import math
 import re
 import string
+from collections import Counter
 
 
 def normalize_text(
@@ -67,3 +68,69 @@ def build_score_payload(scores: dict[str, float]) -> dict[str, float]:
         validated_scores[metric_name] = validate_score(score)
 
     return validated_scores
+
+
+def exact_match(expected: str, actual: str) -> float:
+    """
+    Calculate Exact Match between expected and actual answers.
+    """
+
+    expected = normalize_text(
+        expected,
+        lowercase=True,
+        remove_punctuation=True,
+    )
+
+    actual = normalize_text(
+        actual,
+        lowercase=True,
+        remove_punctuation=True,
+    )
+
+    return validate_score(float(expected == actual))
+
+
+def token_f1(expected: str, actual: str) -> float:
+    """
+    Calculate token-level F1 score between expected and actual answers.
+    """
+
+    expected = normalize_text(
+        expected,
+        lowercase=True,
+        remove_punctuation=True,
+    )
+
+    actual = normalize_text(
+        actual,
+        lowercase=True,
+        remove_punctuation=True,
+    )
+
+    expected_tokens = expected.split()
+    actual_tokens = actual.split()
+
+    # Handle empty answers
+    if not expected_tokens and not actual_tokens:
+        return 1.0
+
+    if not expected_tokens or not actual_tokens:
+        return 0.0
+
+    # Count token frequencies
+    expected_counter = Counter(expected_tokens)
+    actual_counter = Counter(actual_tokens)
+
+    # Count overlapping tokens (including duplicate occurrences)
+    common_tokens = expected_counter & actual_counter
+    true_positives = sum(common_tokens.values())
+
+    precision = true_positives / len(actual_tokens)
+    recall = true_positives / len(expected_tokens)
+
+    if precision + recall == 0:
+        return 0.0
+
+    f1 = 2 * (precision * recall) / (precision + recall)
+
+    return validate_score(f1)
