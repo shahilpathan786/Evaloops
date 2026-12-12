@@ -188,3 +188,73 @@ def rouge_l(expected: str, actual: str) -> float:
 
     return validate_score(f1)
 
+
+def bleu_score(expected: str, actual: str, max_n: int = 4) -> float:
+    """
+    Calculate a smoothed sentence-level BLEU score.
+    """
+
+    expected = normalize_text(
+        expected,
+        lowercase=True,
+        remove_punctuation=True,
+    ).split()
+
+    actual = normalize_text(
+        actual,
+        lowercase=True,
+        remove_punctuation=True,
+    ).split()
+
+    if not expected and not actual:
+        return 1.0
+
+    if not expected or not actual:
+        return 0.0
+
+    if not isinstance(max_n, int) or isinstance(max_n, bool) or max_n < 1:
+        raise ValueError("max_n must be a positive integer")
+
+    precisions = []
+
+    for n in range(1, max_n + 1):
+        expected_ngrams = Counter(
+            tuple(expected[i:i+n])
+            for i in range(len(expected) - n + 1)
+        )
+
+        actual_ngrams = Counter(
+            tuple(actual[i:i+n])
+            for i in range(len(actual) - n + 1)
+        )
+
+        clipped_matches = sum(
+            (expected_ngrams & actual_ngrams).values()
+        )
+
+        total_ngrams = sum(actual_ngrams.values())
+
+        # Add-one smoothing avoids zero precision
+        precision = (
+            (clipped_matches + 1) /
+            (total_ngrams + 1)
+        )
+
+        precisions.append(precision)
+
+    # Geometric mean of n-gram precisions
+    geometric_mean = math.exp(
+        sum(math.log(p) for p in precisions) / max_n
+    )
+
+    # Brevity penalty
+    brevity_penalty = min(
+        1.0,
+        math.exp(1 - len(expected) / len(actual))
+    )
+
+    score = brevity_penalty * geometric_mean
+
+    return validate_score(score)
+
+

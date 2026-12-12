@@ -6,6 +6,7 @@ from app.evaluation.metrics import (
     exact_match,
     token_f1,
     rouge_l,
+    bleu_score
 )
 # Test normalization
 assert normalize_text("  HELLO   WORLD!  ") == "hello world!"
@@ -84,4 +85,36 @@ score = rouge_l(
 assert 0 < score < 1
 
 print("ROUGE-L TESTS PASSED!")
+
+
+# Test BLEU
+assert bleu_score(
+    "machine learning is useful",
+    "machine learning is useful"
+) == 1.0
+
+assert bleu_score("", "") == 1.0
+
+assert bleu_score("machine learning", "") == 0.0
+
+assert 0 < bleu_score(
+    "machine learning is useful",
+    "machine learning is helpful"
+) < 1
+
+# Test brevity penalty
+short_score = bleu_score(
+    "machine learning is useful",
+    "machine learning"
+)
+
+longer_score = bleu_score(
+    "machine learning is useful",
+    "machine learning is useful"
+)
+
+assert short_score < longer_score
+
+print("BLEU SCORE TESTS PASSED!")
+
 
