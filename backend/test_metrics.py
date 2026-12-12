@@ -3,10 +3,9 @@ from app.evaluation.metrics import (
     normalize_text,
     validate_score,
     build_score_payload,
-)
-from app.evaluation.metrics import (
     exact_match,
     token_f1,
+    rouge_l,
 )
 # Test normalization
 assert normalize_text("  HELLO   WORLD!  ") == "hello world!"
@@ -65,3 +64,24 @@ score = token_f1(
 assert 0 < score < 1
 
 print("EXACT MATCH AND TOKEN F1 TESTS PASSED!")
+
+
+# Test ROUGE-L
+assert rouge_l("the cat sat", "the cat sat") == 1.0
+
+assert rouge_l("the cat", "hello world") == 0.0
+
+assert rouge_l("", "") == 1.0
+
+assert rouge_l("AI is useful", "") == 0.0
+
+# Partial overlap
+score = rouge_l(
+    "the cat sat on the mat",
+    "the cat is on mat"
+)
+
+assert 0 < score < 1
+
+print("ROUGE-L TESTS PASSED!")
+
