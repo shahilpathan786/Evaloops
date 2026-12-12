@@ -258,3 +258,53 @@ def bleu_score(expected: str, actual: str, max_n: int = 4) -> float:
     return validate_score(score)
 
 
+# combined of all the matrices 
+
+
+METRIC_REGISTRY = {
+    "exact_match": exact_match,
+    "token_f1": token_f1,
+    "rouge_l": rouge_l,
+    "bleu": bleu_score,
+}
+
+
+def calculate_metrics(
+    expected: str,
+    actual: str,
+    metrics: list[str] | None = None,
+) -> dict[str, float]:
+    """
+    Calculate multiple evaluation metrics in one call.
+    """
+
+    if not isinstance(expected, str) or not isinstance(actual, str):
+        raise TypeError("Expected and actual must be strings")
+
+    if metrics is None:
+        metrics = list(METRIC_REGISTRY.keys())
+
+    if not isinstance(metrics, list):
+        raise TypeError("Metrics must be a list")
+
+    if not metrics:
+        raise ValueError("At least one metric must be selected")
+
+    scores = {}
+
+    for metric_name in metrics:
+
+        if metric_name not in METRIC_REGISTRY:
+            raise ValueError(
+                f"Unknown metric: {metric_name}"
+            )
+
+        metric_function = METRIC_REGISTRY[metric_name]
+
+        score = metric_function(expected, actual)
+
+        scores[metric_name] = validate_score(score)
+
+    return build_score_payload(scores)
+
+

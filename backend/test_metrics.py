@@ -6,7 +6,8 @@ from app.evaluation.metrics import (
     exact_match,
     token_f1,
     rouge_l,
-    bleu_score
+    bleu_score,
+    calculate_metrics
 )
 # Test normalization
 assert normalize_text("  HELLO   WORLD!  ") == "hello world!"
@@ -118,3 +119,51 @@ assert short_score < longer_score
 print("BLEU SCORE TESTS PASSED!")
 
 
+
+# Test Metric Registry and Calculator
+
+scores = calculate_metrics(
+    expected="Machine learning is useful",
+    actual="Machine learning is helpful",
+)
+
+assert len(scores) == 4
+assert "exact_match" in scores
+assert "token_f1" in scores
+assert "rouge_l" in scores
+assert "bleu" in scores
+
+# Test selected metrics
+selected_scores = calculate_metrics(
+    expected="AI is useful",
+    actual="AI is helpful",
+    metrics=["exact_match", "token_f1"],
+)
+
+assert len(selected_scores) == 2
+assert "exact_match" in selected_scores
+assert "token_f1" in selected_scores
+
+# Test unknown metric
+try:
+    calculate_metrics(
+        expected="AI",
+        actual="AI",
+        metrics=["unknown_metric"],
+    )
+    assert False, "Expected ValueError"
+except ValueError:
+    pass
+
+# Test empty metric selection
+try:
+    calculate_metrics(
+        expected="AI",
+        actual="AI",
+        metrics=[],
+    )
+    assert False, "Expected ValueError"
+except ValueError:
+    pass
+
+print("METRIC REGISTRY TESTS PASSED!")
