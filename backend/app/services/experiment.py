@@ -12,6 +12,7 @@ from app.models.experiment import Experiment
 from app.models.user import User
 
 from app.schemas.experiment import ExperimentCreate , ExperimentUpdate
+from app.models.evaluation_result import EvaluationResult
 
 
 def create_experiment(
@@ -333,4 +334,76 @@ def delete_experiment(
 
 
 
+def get_experiment_summary(
+    db: Session,
+    experiment_id: int,
+    current_user: User
+):
+    # Verify experiment ownership
+    experiment = db.execute(
+        select(Experiment)
+        .join(Project, Experiment.project_id == Project.id)
+        .where(
+            Experiment.id == experiment_id,
+            Project.user_id == current_user.id
+        )
+    ).scalar_one_or_none()
 
+    if not experiment:
+        raise HTTPException(
+            status_code=404,
+            detail="Experiment not found"
+        )
+
+    # Fetch all successful evaluation results
+    results = db.execute(
+        select(EvaluationResult).where(
+            EvaluationResult.experiment_id == experiment_id
+        )
+    ).scalars().all()
+
+    evaluated_records = len(results)
+
+    # Calculate average latency
+    latencies = [
+        result.latency_ms
+        for result in results
+        if result.latency_ms is not None
+    ]
+
+    average_latency = (
+        sum(latencies) / len(latencies)
+        if latencies else None
+    )
+
+    # Aggregate individual metrics
+    metric_totals = {}
+    metric_counts = {}
+
+    for result in results:
+        for metric, score in (result.scores or {}).items():
+            metric_totals[metric] = (
+                metric_totals.get(metric, 0.0) + score
+            )
+
+            metric_counts[metric] = (
+                metric_counts.get(metric, 0) + 1
+            )
+
+    metric_averages = {
+        metric: metric_totals[metric] / metric_counts[metric]
+        for metric in metric_totals
+    }
+
+    return {
+        "experiment_id": experiment.id,
+        "status": experiment.status,
+        "total_records": experiment.total_records,
+        "evaluated_records": evaluated_records,
+        "records_without_results": max(
+            experiment.total_records - evaluated_records, 0
+        ),
+        "average_latency_ms": average_latency,
+        "metric_averages": metric_averages,
+        "metric_counts": metric_counts,
+    }

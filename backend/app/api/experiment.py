@@ -11,6 +11,9 @@ from app.schemas.experiment import (
     ExperimentUpdate,
 )
 
+from app.schemas.experiment import ExperimentSummaryResponse
+from app.services.experiment import get_experiment_summary
+
 from app.services.experiment import create_experiment
 from app.api.deps import get_db, get_current_user
 
@@ -112,4 +115,19 @@ def delete_experiment_endpoint(
         current_user=current_user
     )
 
+
+@router.get(
+    "/experiments/{experiment_id}/summary",
+    response_model=ExperimentSummaryResponse
+)
+def get_experiment_summary_endpoint(
+    experiment_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    return get_experiment_summary(
+        db=db,
+        experiment_id=experiment_id,
+        current_user=current_user
+    )
 

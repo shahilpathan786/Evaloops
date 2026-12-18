@@ -48,3 +48,17 @@ class ExperimentUpdate(BaseModel):
     model_config_id: int | None = Field(default=None, gt=0)
     prompt_id: int | None = Field(default=None, gt=0)
 
+
+class ExperimentSummaryResponse(BaseModel):
+    experiment_id: int
+    status: ExperimentStatus
+
+    total_records: int
+    evaluated_records: int
+    records_without_results: int
+
+    average_latency_ms: float | None
+
+    metric_averages: dict[str, float]
+    metric_counts: dict[str, int]
+
