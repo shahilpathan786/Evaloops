@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.models.experiment import Experiment
 from app.models.dataset_record import DatasetRecord
 from app.models.evaluation_result import EvaluationResult
+from app.evaluation.metrics import calculate_metrics
 
 from app.services.record_execution import execute_record
 from app.services.execution_persistence import (
@@ -96,6 +97,15 @@ def run_experiment(
                     max_tokens=max_tokens,
                 )
 
+                 # Calculate evaluation metrics
+                if record.expected_output is not None:
+                    scores = calculate_metrics(
+                        expected=record.expected_output,
+                        actual=execution_result["output"],
+                    )
+                else:
+                    scores = {}
+
             except Exception as exc:
                 # Save failed execution trace
                 persist_execution_error(
@@ -117,6 +127,7 @@ def run_experiment(
                 experiment=experiment,
                 record=record,
                 execution_result=execution_result,
+                scores=scores,
             )
 
         # 7. Determine final experiment status

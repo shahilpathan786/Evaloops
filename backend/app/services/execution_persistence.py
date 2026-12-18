@@ -13,6 +13,7 @@ def persist_execution_result(
     experiment: Experiment,
     record: DatasetRecord,
     execution_result: dict,
+    scores: dict[str, float] | None = None,
 ):
     # 1. Verify that the record belongs to the experiment's dataset
     if record.dataset_id != experiment.dataset_id:
@@ -25,7 +26,7 @@ def persist_execution_result(
         experiment_id=experiment.id,
         dataset_record_id=record.id,
         actual_output=execution_result["output"],
-        scores={},
+        scores=scores or {},
         latency_ms=execution_result["latency_ms"],
     )
 
