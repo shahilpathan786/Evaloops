@@ -6,6 +6,7 @@ from app.api.model_config import router as model_config
 from app.api.experiment import router as experiment
 from app.api.prompt import router as prompts_router
 from app.api.evaluation_result import router as evaluation_results_router
+from fastapi.middleware.cors import CORSMiddleware
 
 
 
@@ -14,6 +15,16 @@ app = FastAPI(
     title="EvalOps API",
     description="LLM Evaluation and Observability Platform",
     version="0.1.0"
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:3000",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 app.include_router(
@@ -38,7 +49,7 @@ def root():
     }
 
 
-@app.get("/health")
+@app.get("/api/v1/health")
 def health_check():
     return {
         "status": "healthy",
