@@ -1,0 +1,295 @@
+
+"use client";
+
+import { useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
+import { ArrowLeft, FolderKanban, Pencil, Save, X } from "lucide-react";
+
+import { useAuthStore } from "@/store/auth.store";
+import {
+  getProject,
+  updateProject,
+  type Project,
+} from "@/services/project.service";
+
+export default function ProjectDetailsPage() {
+  const params = useParams();
+  const router = useRouter();
+
+  const projectId = Number(params.id);
+  const token = useAuthStore((state) => state.token);
+
+  const [project, setProject] = useState<Project | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const [isEditing, setIsEditing] = useState(false);
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const fetchProject = async () => {
+      setLoading(true);
+      setError("");
+
+      if (!token) {
+        setError("Please login again to continue.");
+        setLoading(false);
+        return;
+      }
+
+      if (!Number.isInteger(projectId) || projectId <= 0) {
+        setError("Invalid project ID.");
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const data = await getProject(projectId, token);
+
+        if (!cancelled) {
+          setProject(data);
+          setName(data.name);
+          setDescription(data.description || "");
+        }
+      } catch (err) {
+        console.error("Failed to fetch project:", err);
+
+        if (!cancelled) {
+          setError("Unable to load project. Please try again.");
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchProject();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [projectId, token]);
+
+  const handleSave = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setSaveError("");
+
+    if (!token || !project) return;
+
+    if (!name.trim()) {
+      setSaveError("Project name is required.");
+      return;
+    }
+
+    setIsSaving(true);
+
+    try {
+      const updatedProject = await updateProject(
+        project.id,
+        {
+          name: name.trim(),
+          description: description.trim() || null,
+        },
+        token
+      );
+
+      setProject(updatedProject);
+      setName(updatedProject.name);
+      setDescription(updatedProject.description || "");
+      setIsEditing(false);
+    } catch (err: any) {
+      console.error("Failed to update project:", err);
+
+      setSaveError(
+        err.response?.data?.detail ||
+        "Unable to update project. Please try again."
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="py-16 text-center text-gray-500">
+        Loading project...
+      </div>
+    );
+  }
+
+  if (error || !project) {
+    return (
+      <div className="space-y-4">
+        <p className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-600">
+          {error || "Project not found."}
+        </p>
+
+        <Link
+          href="/dashboard/projects"
+          className="inline-flex items-center gap-2 text-blue-600 hover:underline"
+        >
+          <ArrowLeft size={17} />
+          Back to Projects
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-8">
+
+      <Link
+        href="/dashboard/projects"
+        className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-blue-600"
+      >
+        <ArrowLeft size={17} />
+        Back to Projects
+      </Link>
+
+      <div className="flex items-start justify-between">
+        <div className="flex items-center gap-4">
+          <div className="rounded-xl bg-blue-50 p-4">
+            <FolderKanban size={30} className="text-blue-600" />
+          </div>
+
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900">
+              {project.name}
+            </h1>
+
+            <p className="mt-1 text-sm text-gray-500">
+              Project #{project.id}
+            </p>
+          </div>
+        </div>
+
+        {!isEditing && (
+          <button
+            onClick={() => {
+              setName(project.name);
+              setDescription(project.description || "");
+              setSaveError("");
+              setIsEditing(true);
+            }}
+            className="flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+          >
+            <Pencil size={16} />
+            Edit Project
+          </button>
+        )}
+      </div>
+
+      <div className="rounded-xl border border-gray-200 bg-white p-6">
+
+        {isEditing ? (
+          <form onSubmit={handleSave} className="space-y-5">
+
+            <h2 className="text-xl font-semibold text-gray-900">
+              Edit Project
+            </h2>
+
+            <div>
+              <label className="mb-2 block text-sm font-medium text-gray-700">
+                Project Name
+              </label>
+
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                maxLength={120}
+                required
+                className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-blue-500"
+              />
+            </div>
+
+            <div>
+              <label className="mb-2 block text-sm font-medium text-gray-700">
+                Description
+              </label>
+
+              <textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                rows={5}
+                className="w-full resize-none rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-blue-500"
+              />
+            </div>
+
+            {saveError && (
+              <p className="text-sm text-red-600">{saveError}</p>
+            )}
+
+            <div className="flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsEditing(false);
+                  setName(project.name);
+                  setDescription(project.description || "");
+                  setSaveError("");
+                }}
+                disabled={isSaving}
+                className="flex items-center gap-2 rounded-lg border px-4 py-2.5 text-gray-700 hover:bg-gray-50"
+              >
+                <X size={16} />
+                Cancel
+              </button>
+
+              <button
+                type="submit"
+                disabled={isSaving}
+                className="flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-white hover:bg-blue-700 disabled:opacity-50"
+              >
+                <Save size={16} />
+                {isSaving ? "Saving..." : "Save Changes"}
+              </button>
+            </div>
+
+          </form>
+        ) : (
+          <div className="space-y-6">
+
+            <div>
+              <h2 className="text-sm font-medium text-gray-500">
+                Description
+              </h2>
+
+              <p className="mt-2 whitespace-pre-wrap text-gray-800">
+                {project.description || "No description provided."}
+              </p>
+            </div>
+
+            <div className="border-t pt-5">
+              <h2 className="text-sm font-medium text-gray-500">
+                Created On
+              </h2>
+
+              <p className="mt-2 text-gray-800">
+                {new Date(project.created_at).toLocaleString()}
+              </p>
+            </div>
+
+            <div className="border-t pt-5">
+              <h2 className="text-sm font-medium text-gray-500">
+                Last Updated
+              </h2>
+
+              <p className="mt-2 text-gray-800">
+                {new Date(project.updated_at).toLocaleString()}
+              </p>
+            </div>
+
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
