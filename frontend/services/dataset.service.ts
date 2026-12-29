@@ -24,6 +24,10 @@ export interface DatasetUpdate {
 // Get all datasets belonging to the logged-in user
 export const getDatasets = async (token: string) => {
   const response = await api.get<Dataset[]>("/datasets/", {
+    params: {
+      skip: 0,
+      limit: 100,
+    },
     headers: {
       Authorization: `Bearer ${token}`,
     },
