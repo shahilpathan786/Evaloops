@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
+
 import {
   ArrowLeft,
   FolderKanban,
@@ -15,6 +16,7 @@ import {
 } from "lucide-react";
 
 import { useAuthStore } from "@/store/auth.store";
+
 import {
   getProject,
   updateProject,
@@ -29,11 +31,8 @@ export default function ProjectDetailsPage() {
   const projectId = Number(params.id);
   const token = useAuthStore((state) => state.token);
 
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState("");
-
   const [project, setProject] = useState<Project | null>(null);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -44,6 +43,11 @@ export default function ProjectDetailsPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
 
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+
+  // Fetch project
   useEffect(() => {
     let cancelled = false;
 
@@ -91,11 +95,17 @@ export default function ProjectDetailsPage() {
     };
   }, [projectId, token]);
 
-  const handleSave = async (e: React.FormEvent<HTMLFormElement>) => {
+  // Update project
+  const handleSave = async (
+    e: React.FormEvent<HTMLFormElement>
+  ) => {
     e.preventDefault();
     setSaveError("");
 
-    if (!token || !project) return;
+    if (!token || !project) {
+      setSaveError("Please login again to continue.");
+      return;
+    }
 
     if (!name.trim()) {
       setSaveError("Project name is required.");
@@ -130,6 +140,34 @@ export default function ProjectDetailsPage() {
     }
   };
 
+  // Delete project
+  const handleDeleteProject = async () => {
+    if (!token || !project) {
+      setDeleteError("Please login again to continue.");
+      return;
+    }
+
+    setIsDeleting(true);
+    setDeleteError("");
+
+    try {
+      await deleteProject(project.id, token);
+
+      setShowDeleteConfirm(false);
+      router.replace("/dashboard/projects");
+    } catch (err: any) {
+      console.error("Failed to delete project:", err);
+
+      setDeleteError(
+        err.response?.data?.detail ||
+        "Unable to delete project. Please try again."
+      );
+
+      setIsDeleting(false);
+    }
+  };
+
+  // Loading state
   if (loading) {
     return (
       <div className="py-16 text-center text-gray-500">
@@ -138,6 +176,7 @@ export default function ProjectDetailsPage() {
     );
   }
 
+  // Error state
   if (error || !project) {
     return (
       <div className="space-y-4">
@@ -156,34 +195,10 @@ export default function ProjectDetailsPage() {
     );
   }
 
-const handleDeleteProject = async () => {
-  if (!token || !project) {
-    setDeleteError("Please login again to continue.");
-    return;
-  }
-
-  setIsDeleting(true);
-  setDeleteError("");
-
-  try {
-    await deleteProject(project.id, token);
-
-    router.replace("/dashboard/projects");
-  } catch (err: any) {
-    console.error("Failed to delete project:", err);
-
-    setDeleteError(
-      err.response?.data?.detail ||
-      "Unable to delete project. Please try again."
-    );
-
-    setIsDeleting(false);
-  }
-};
-
   return (
     <div className="mx-auto max-w-4xl space-y-8">
 
+      {/* Back button */}
       <Link
         href="/dashboard/projects"
         className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-blue-600"
@@ -192,10 +207,15 @@ const handleDeleteProject = async () => {
         Back to Projects
       </Link>
 
-      <div className="flex items-start justify-between">
+      {/* Project header */}
+      <div className="flex flex-wrap items-start justify-between gap-4">
+
         <div className="flex items-center gap-4">
           <div className="rounded-xl bg-blue-50 p-4">
-            <FolderKanban size={30} className="text-blue-600" />
+            <FolderKanban
+              size={30}
+              className="text-blue-600"
+            />
           </div>
 
           <div>
@@ -209,41 +229,53 @@ const handleDeleteProject = async () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
-          {!isEditing && (
-            <>
-              <button
-                onClick={() => {
-                  setDeleteError("");
-                  setShowDeleteConfirm(true);
-                }}
-                className="flex items-center gap-2 rounded-lg border border-red-200 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
-              >
-                <Trash2 size={16} />
-                Delete
-              </button>
+        {!isEditing && (
+          <div className="flex flex-wrap items-center gap-3">
 
-              <button
-                onClick={() => {
-                  setName(project.name);
-                  setDescription(project.description || "");
-                  setSaveError("");
-                  setIsEditing(true);
-                }}
-                className="flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-              >
-                <Pencil size={16} />
-                Edit Project
-              </button>
-            </>
-          )}
-        </div>
+            <Link
+              href={`/dashboard/projects/${project.id}/datasets`}
+              className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+            >
+              <Database size={16} />
+              Manage Datasets
+            </Link>
+
+            <button
+              onClick={() => {
+                setDeleteError("");
+                setShowDeleteConfirm(true);
+              }}
+              className="flex items-center gap-2 rounded-lg border border-red-200 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
+            >
+              <Trash2 size={16} />
+              Delete
+            </button>
+
+            <button
+              onClick={() => {
+                setName(project.name);
+                setDescription(project.description || "");
+                setSaveError("");
+                setIsEditing(true);
+              }}
+              className="flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            >
+              <Pencil size={16} />
+              Edit Project
+            </button>
+
+          </div>
+        )}
       </div>
 
+      {/* Project details / edit form */}
       <div className="rounded-xl border border-gray-200 bg-white p-6">
 
         {isEditing ? (
-          <form onSubmit={handleSave} className="space-y-5">
+          <form
+            onSubmit={handleSave}
+            className="space-y-5"
+          >
 
             <h2 className="text-xl font-semibold text-gray-900">
               Edit Project
@@ -277,10 +309,13 @@ const handleDeleteProject = async () => {
             </div>
 
             {saveError && (
-              <p className="text-sm text-red-600">{saveError}</p>
+              <p className="text-sm text-red-600">
+                {saveError}
+              </p>
             )}
 
             <div className="flex justify-end gap-3">
+
               <button
                 type="button"
                 onClick={() => {
@@ -304,6 +339,7 @@ const handleDeleteProject = async () => {
                 <Save size={16} />
                 {isSaving ? "Saving..." : "Save Changes"}
               </button>
+
             </div>
 
           </form>
@@ -342,45 +378,64 @@ const handleDeleteProject = async () => {
 
           </div>
         )}
+
       </div>
 
-        <div className="flex items-center gap-3">
-        {!isEditing && (
-          <>
-            <Link
-              href={`/dashboard/projects/${project.id}/datasets`}
-              className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
-            >
-              <Database size={16} />
-              Manage Datasets
-            </Link>
+      {/* Delete confirmation modal */}
+      {showDeleteConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
 
-            <button
-              onClick={() => {
-                setDeleteError("");
-                setShowDeleteConfirm(true);
-              }}
-              className="flex items-center gap-2 rounded-lg border border-red-200 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
-            >
-              <Trash2 size={16} />
-              Delete
-            </button>
+          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
 
-            <button
-              onClick={() => {
-                setName(project.name);
-                setDescription(project.description || "");
-                setSaveError("");
-                setIsEditing(true);
-              }}
-              className="flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-            >
-              <Pencil size={16} />
-              Edit Project
-            </button>
-          </>
-        )}
-      </div>
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-bold text-gray-900">
+                Delete Project
+              </h2>
+
+              <button
+                onClick={() => setShowDeleteConfirm(false)}
+                disabled={isDeleting}
+                className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <p className="mt-4 text-sm text-gray-600">
+              Are you sure you want to delete{" "}
+              <strong>{project.name}</strong>? This action cannot be undone.
+            </p>
+
+            {deleteError && (
+              <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-600">
+                {deleteError}
+              </p>
+            )}
+
+            <div className="mt-6 flex justify-end gap-3">
+
+              <button
+                onClick={() => setShowDeleteConfirm(false)}
+                disabled={isDeleting}
+                className="rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+              >
+                Cancel
+              </button>
+
+              <button
+                onClick={handleDeleteProject}
+                disabled={isDeleting}
+                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+              >
+                {isDeleting ? "Deleting..." : "Yes, Delete"}
+              </button>
+
+            </div>
+
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }
