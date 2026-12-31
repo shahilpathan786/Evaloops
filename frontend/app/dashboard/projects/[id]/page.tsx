@@ -4,7 +4,15 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, FolderKanban, Pencil, Save, X , Trash2   } from "lucide-react";
+import {
+  ArrowLeft,
+  FolderKanban,
+  Pencil,
+  Save,
+  X,
+  Trash2,
+  Database,
+} from "lucide-react";
 
 import { useAuthStore } from "@/store/auth.store";
 import {
@@ -336,57 +344,43 @@ const handleDeleteProject = async () => {
         )}
       </div>
 
-            {showDeleteConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
-          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
+        <div className="flex items-center gap-3">
+        {!isEditing && (
+          <>
+            <Link
+              href={`/dashboard/projects/${project.id}/datasets`}
+              className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+            >
+              <Database size={16} />
+              Manage Datasets
+            </Link>
 
-            <div className="flex items-center gap-3">
-              <div className="rounded-full bg-red-100 p-3">
-                <Trash2 size={22} className="text-red-600" />
-              </div>
+            <button
+              onClick={() => {
+                setDeleteError("");
+                setShowDeleteConfirm(true);
+              }}
+              className="flex items-center gap-2 rounded-lg border border-red-200 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
+            >
+              <Trash2 size={16} />
+              Delete
+            </button>
 
-              <h2 className="text-xl font-bold text-gray-900">
-                Delete Project?
-              </h2>
-            </div>
-
-            <p className="mt-4 text-sm text-gray-600">
-              Are you sure you want to delete
-              <span className="font-semibold text-gray-900">
-                {" "}{project.name}
-              </span>?
-              This action cannot be undone.
-            </p>
-
-            {deleteError && (
-              <p className="mt-4 text-sm text-red-600">
-                {deleteError}
-              </p>
-            )}
-
-            <div className="mt-6 flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setShowDeleteConfirm(false)}
-                disabled={isDeleting}
-                className="rounded-lg border border-gray-300 px-4 py-2.5 text-gray-700 hover:bg-gray-50 disabled:opacity-50"
-              >
-                Cancel
-              </button>
-
-              <button
-                type="button"
-                onClick={handleDeleteProject}
-                disabled={isDeleting}
-                className="rounded-lg bg-red-600 px-4 py-2.5 font-medium text-white hover:bg-red-700 disabled:opacity-50"
-              >
-                {isDeleting ? "Deleting..." : "Delete Project"}
-              </button>
-            </div>
-
-          </div>
-        </div>
-      )}
+            <button
+              onClick={() => {
+                setName(project.name);
+                setDescription(project.description || "");
+                setSaveError("");
+                setIsEditing(true);
+              }}
+              className="flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            >
+              <Pencil size={16} />
+              Edit Project
+            </button>
+          </>
+        )}
+      </div>
     </div>
   );
 }
