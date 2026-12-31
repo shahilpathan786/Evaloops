@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Database, Plus, X } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 import { useAuthStore } from "@/store/auth.store";
 import {
@@ -165,9 +166,10 @@ export default function DatasetsPage() {
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {datasets.map((dataset) => (
-            <div
+            <Link
               key={dataset.id}
-              className="rounded-xl border border-gray-200 bg-white p-5"
+              href={`/dashboard/projects/${projectId}/datasets/${dataset.id}`}
+              className="block rounded-xl border border-gray-200 bg-white p-5 transition hover:border-blue-400 hover:shadow-md"
             >
               <div className="flex items-center gap-3">
                 <div className="rounded-lg bg-blue-50 p-3">
@@ -186,7 +188,7 @@ export default function DatasetsPage() {
               <p className="mt-4 text-xs text-gray-400">
                 Dataset #{dataset.id}
               </p>
-            </div>
+            </Link>
           ))}
         </div>
       )}
