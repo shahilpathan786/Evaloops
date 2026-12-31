@@ -7,6 +7,7 @@ import Link from "next/link";
 import { ArrowLeft, Database, Plus, X } from "lucide-react";
 import { ArrowRight } from "lucide-react";
 
+
 import { useAuthStore } from "@/store/auth.store";
 import {
   getDatasets,
@@ -30,6 +31,11 @@ export default function DatasetsPage() {
 
   const [isCreating, setIsCreating] = useState(false);
   const [createError, setCreateError] = useState("");
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [input, setInput] = useState("");
+  const [expectedOutput, setExpectedOutput] = useState("");
+  const [context, setContext] = useState("");
+
 
   const fetchDatasets = async () => {
     if (!token) {
